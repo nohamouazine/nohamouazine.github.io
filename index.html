@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23000%27/%3E%3Ccircle cx=%275.2%27 cy=%278%27 r=%272.2%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%271.5%27/%3E%3Ccircle cx=%2710.8%27 cy=%278%27 r=%272.2%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
 <meta name="description" content="Noham Ouazine, 16. A language model first, now neurons on a chip.">
 <meta name="theme-color" content="#000000">
-<link rel="preload" href="klein.glb" as="fetch" crossorigin>
+<link rel="preload" href="klein.glb?v=5" as="fetch" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -155,7 +155,7 @@ footer { margin-top: 2.5rem; font-size: 0.85rem; color: var(--grey); }
 <main>
   <div class="hero" id="hero">
     <div class="stage" id="stage">
-      <img class="poster" src="klein.jpg" alt="" width="760" height="760">
+      <img class="poster" src="klein.jpg?v=5" alt="" width="760" height="760">
       <canvas id="klein" aria-hidden="true"></canvas>
 
       <div class="shot one">
@@ -167,24 +167,24 @@ footer { margin-top: 2.5rem; font-size: 0.85rem; color: var(--grey); }
           </p>
           <p class="tag">
             <b>Klein</b>
-            <span lang="en">My desk robot, 16 cm tall. Drawn, not built yet.<span class="mouse"> It follows your cursor.</span></span>
-            <span lang="fr">Mon robot de bureau, 16 cm de haut. Dessiné, pas encore construit.<span class="mouse"> Il suit ton curseur.</span></span>
+            <span lang="en">My home robot, 1.90 m tall. Drawn, not built yet.<span class="mouse"> It follows your cursor.</span></span>
+            <span lang="fr">Mon robot de maison, 1,90 m. Dessiné, pas encore construit.<span class="mouse"> Il suit ton curseur.</span></span>
           </p>
         </div>
       </div>
 
       <div class="shot two">
-        <h2 class="big"><span lang="en">Six printed parts.</span><span lang="fr">Six pièces imprimées.</span></h2>
+        <h2 class="big"><span lang="en">Printed, then put together.</span><span lang="fr">Imprimé, puis assemblé.</span></h2>
         <p>
           <span lang="en">A language model first, now neurons on a chip. The goal is a small brain that a robot like this one can carry on a battery.</span>
           <span lang="fr">D'abord un modèle de langue, maintenant des neurones sur une puce. Le but : un petit cerveau qu'un robot comme celui-ci peut porter sur batterie.</span>
         </p>
       </div>
 
-      <span class="pin" data-pin="tete"><span lang="en">Head</span><span lang="fr">Tête</span></span>
-      <span class="pin" data-pin="oeil"><span lang="en">Eye and camera</span><span lang="fr">Œil et caméra</span></span>
+      <span class="pin" data-pin="tete"><span lang="en">Screen face</span><span lang="fr">Visage écran</span></span>
+      <span class="pin" data-pin="oeil"><span lang="en">Gripper hands</span><span lang="fr">Mains à pince</span></span>
       <span class="pin" data-pin="corps"><span lang="en">Body, electronics</span><span lang="fr">Corps, électronique</span></span>
-      <span class="pin" data-pin="base"><span lang="en">Turning base</span><span lang="fr">Base tournante</span></span>
+      <span class="pin" data-pin="base"><span lang="en">Knees and wheels</span><span lang="fr">Genoux et roues</span></span>
     </div>
   </div>
 
@@ -415,6 +415,7 @@ footer { margin-top: 2.5rem; font-size: 0.85rem; color: var(--grey); }
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,7 +431,7 @@ else { scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new Room
 const key = new THREE.DirectionalLight(0xffffff, 1.7);
 key.position.set(0.25, 0.55, 0.45); key.castShadow = true;
 key.shadow.mapSize.set(innerWidth < 820 ? 1024 : 2048, innerWidth < 820 ? 1024 : 2048); key.shadow.radius = 7; key.shadow.bias = -0.0004;
-Object.assign(key.shadow.camera, { left: -0.25, right: 0.25, top: 0.3, bottom: -0.15, near: 0.1, far: 2 });
+Object.assign(key.shadow.camera, { left: -0.3, right: 0.3, top: 0.35, bottom: -0.2, near: 0.1, far: 2 });
 scene.add(key);
 const rim = new THREE.DirectionalLight(0xffffff, 1.4); rim.position.set(-0.5, 0.3, -0.4); scene.add(rim);
 
@@ -459,35 +460,26 @@ stage.addEventListener('pointerdown', () => { nodKick = performance.now(); });
 const pins = [...document.querySelectorAll('.pin')];
 let parts = null, pan, nod, eyes = [], anchors = {};
 
-new GLTFLoader().load('klein.glb', gltf => {
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+new GLTFLoader().setDRACOLoader(draco).load('klein.glb?v=5', gltf => {
   const root = gltf.scene; rig.add(root); root.updateMatrixWorld(true);
-  const P = n => root.getObjectByName(n), holder = P('mobi_robot');
+  const P = n => root.getObjectByName(n);
+  parts = [];
   root.traverse(o => {
+    if (o.userData && o.userData.eclate) parts.push({ o, from: o.position.clone(), by: new THREE.Vector3(...o.userData.eclate) });
+    if (o.name.startsWith('oeil')) eyes.push(o);
     if (!o.isMesh) return;
     const m = o.material;
-    if (lite) o.material = m.name === 'lumiere' ? new THREE.MeshBasicMaterial({ color: 0xdfe6ff }) : new THREE.MeshLambertMaterial({ color: m.color });
-    else { o.castShadow = true; o.receiveShadow = true; if (m.name === 'oeil') m.envMapIntensity = 0.12; }
+    if (lite) o.material = m.name === 'lumiere' ? new THREE.MeshBasicMaterial({ color: 0xfff1e0 }) : new THREE.MeshStandardMaterial({ color: m.color.clone().lerp(new THREE.Color(0x8a8a90), m.metalness > 0.5 ? 0.25 : 0.06), roughness: 0.45, metalness: 0 });
+    else { o.castShadow = true; o.receiveShadow = true; }
   });
-
-  pan = new THREE.Group(); pan.position.set(7, 0, 0); holder.add(pan);
-  nod = new THREE.Group(); nod.position.set(0, 113.95, 0); pan.add(nod);
-  holder.updateMatrixWorld(true);
-  ['corps_glb', 'couvercle_arriere_glb', 'hub_glb'].forEach(n => pan.attach(P(n)));
-  ['tete_glb', 'couvercle_tete_glb', 'iris_0_glb', 'iris_1_glb', 'lentille_glb', 'verre_0_glb', 'verre_1_glb'].forEach(n => nod.attach(P(n)));
-  eyes = [P('iris_0_glb'), P('iris_1_glb')];
-
-  const away = {
-    tete_glb: [0, 46, 0], couvercle_tete_glb: [0, 46, -52],
-    verre_0_glb: [0, 46, 26], verre_1_glb: [0, 46, 26], iris_0_glb: [0, 46, 44], iris_1_glb: [0, 46, 44], lentille_glb: [0, 46, 62],
-    couvercle_arriere_glb: [0, 0, -58], base_glb: [0, -30, 0], fond_base_glb: [0, -56, 0]
-  };
-  parts = Object.keys(away).map(n => ({ o: P(n), from: P(n).position.clone(), by: new THREE.Vector3(...away[n]) }));
+  pan = P('haut'); nod = P('tete_pivot');
 
   const mark = (name, obj) => {
     const c = new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
     const a = new THREE.Object3D(); obj.add(a); a.position.copy(obj.worldToLocal(c)); anchors[name] = a;
   };
-  mark('tete', P('tete_glb')); mark('oeil', P('iris_1_glb')); mark('corps', P('corps_glb')); mark('base', P('base_glb'));
+  mark('tete', P('tete')); mark('oeil', P('paume_d')); mark('corps', P('buste')); mark('base', P('pneu_d'));
 
   draw(performance.now());
   document.body.classList.add('ready');
@@ -507,8 +499,8 @@ function draw(now) {
 
   rig.position.set(narrow ? -0.02 * e : 0.105 + 0.02 * e, narrow ? 0 : -0.005, 0);
   rig.rotation.y = -0.42 - 0.5 * e + (still ? 0 : Math.sin(now / 2600) * 0.03 * look);
-  const dist = (narrow ? 0.66 : 0.72) + (narrow ? 0.42 : 0.36) * e;
-  cam.position.set(0, 0.115 + 0.05 * e, dist); cam.lookAt(0, 0.078 - 0.01 * e, 0);
+  const dist = (narrow ? 0.9 : 0.86) + (narrow ? 0.4 : 0.34) * e;
+  cam.position.set(0, 0.13 + 0.04 * e, dist); cam.lookAt(0, 0.1 + 0.01 * e, 0);
 
   if (parts) {
     const idle = now - mouseAt > 4000, gx = idle ? Math.sin(now / 3100) * 0.5 - 0.15 : px, gy = idle ? Math.sin(now / 4700) * 0.3 : py;
@@ -517,12 +509,12 @@ function draw(now) {
     const k = (now - nodKick) / 1000;
     if (nodKick && k < 0.7) aim += Math.sin(k * Math.PI * 4) * 0.2 * (1 - k / 0.7);
     pitch += (aim * look - pitch) * glide(6.4);
-    pan.rotation.y = yaw; nod.rotation.x = pitch;
+    pan.rotation.y = yaw * 0.35; nod.rotation.y = yaw * 0.65; nod.rotation.x = pitch;
     for (const q of parts) q.o.position.copy(q.from).addScaledVector(q.by, e);
 
     if (now > nextBlink) nextBlink = now + 2200 + Math.random() * 3800;
     const shut = nextBlink - now < 130 ? 0.1 : 1;
-    eyes.forEach(i => { i.scale.z += (shut - i.scale.z) * glide(42); });
+    eyes.forEach(i => { i.scale.y += (shut - i.scale.y) * glide(42); });
 
     rig.updateMatrixWorld(true); cam.updateMatrixWorld(true);
     for (const el of pins) {
