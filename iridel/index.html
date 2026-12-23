@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iridel, try it</title>
+    <meta name="description" content="Iridel is my small model that learns to see. Try it on your own photos, right in your browser." />
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      .zone { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-top: 24px; }
+      .vue { position: relative; width: 320px; max-width: 100%; aspect-ratio: 1; background: #f2f2f2; }
+      .vue canvas { width: 100%; height: 100%; display: block; image-rendering: auto; }
+      .point { position: absolute; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.92);
+               color: #222; font-size: 13px; padding: 1px 6px; border: 1px solid #222; white-space: nowrap; }
+      .lu { flex: 1; min-width: 240px; }
+      .lu p { margin: 0 0 14px; }
+      .etiq { color: #666; font-size: 15px; display: block; }
+      button, input[type="text"] { font: inherit; font-size: 16px; padding: 6px 12px; }
+      button { cursor: pointer; background: #222; color: white; border: 1px solid #222; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      input[type="text"] { border: 1px solid #999; width: 180px; }
+      .etat { color: #666; min-height: 1.5em; }
+      .cache { display: none; }
+      progress { width: 220px; vertical-align: middle; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="../">Noham Ouazine</a></p>
+      <h1>Iridel</h1>
+      <p>
+        Iridel is my small model that learns to see. Give it a photo: it says what it sees, lists the things in it,
+        and points to where they are. It runs here, in your browser. Your photo never leaves your device.
+      </p>
+      <p>
+        <button id="charger">Load Iridel (91 MB)</button>
+        <span id="barre" class="cache"><progress id="prog" max="1" value="0"></progress></span>
+      </p>
+      <p id="choisir" class="cache">
+        <label><button id="bouton" type="button">Choose a photo</button>
+        <input id="fichier" class="cache" type="file" accept="image/*" /></label>
+      </p>
+      <p class="etat" id="etat"></p>
+
+      <div class="zone cache" id="zone">
+        <div class="vue" id="photo"><canvas id="toile" width="160" height="160"></canvas></div>
+        <div class="lu">
+          <p><span class="etiq">What it sees</span><span id="texte">…</span></p>
+          <p><span class="etiq">Things in the photo</span><span id="objets">…</span></p>
+          <div>
+            <span class="etiq">Ask it</span>
+            <form id="question">
+              Is there a <input type="text" id="objet" placeholder="dog" autocomplete="off" />?
+              <button id="demander" disabled>Ask</button>
+            </form>
+            <p id="reponse"></p>
+          </div>
+        </div>
+      </div>
+
+      <h2>Good to know</h2>
+      <p>
+        Iridel 5 has 90 million parameters, my own code, trained on public photo datasets. It sees photos at 160 by
+        160 pixels and answers in English. It is small, so it makes mistakes and sometimes names things that are not
+        there. The first load downloads the model once; after that it stays in your browser.
+      </p>
+      <p><a href="https://github.com/nohamouazine/iridel">Code on GitHub</a> · <a href="https://huggingface.co/nohamouazine/iridel">Weights on Hugging Face</a></p>
+    </main>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      let w, occupe = false;
+
+      function pixels(source) {
+        const c = new OffscreenCanvas(160, 160), g = c.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(source, 0, 0, 160, 160);
+        const d = g.getImageData(0, 0, 160, 160).data, rgb = new Uint8Array(160 * 160 * 3);
+        for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; }
+        return { c, rgb };
+      }
+
+      $("charger").onclick = () => {
+        $("charger").disabled = true;
+        $("barre").classList.remove("cache");
+        $("etat").textContent = "Downloading Iridel…";
+        w = new Worker("travail.js?v=1", { type: "module" });
+        w.onmessage = ({ data }) => {
+          if (data.type === "charge") $("prog").value = data.part;
+          else if (data.type === "pret") {
+            $("charger").parentElement.classList.add("cache");
+            $("choisir").classList.remove("cache");
+            $("etat").textContent = "Ready. Choose a photo.";
+          } else if (data.type === "erreur") {
+            $("etat").textContent = "The model could not load. Check your connection and reload the page.";
+          } else if (data.type === "texte") {
+            $("texte").textContent = data.texte;
+            $("etat").textContent = "Looking for things…";
+          } else if (data.type === "places") {
+            for (const [nom, x, y] of data.places) {
+              const s = document.createElement("span");
+              s.className = "point"; s.textContent = nom;
+              s.style.left = `${(x + 0.5) * 10}%`; s.style.top = `${(y + 0.5) * 10}%`;
+              $("photo").appendChild(s);
+            }
+          } else if (data.type === "objets") {
+            $("objets").textContent = data.objets || "nothing";
+            $("etat").textContent = "";
+            $("demander").disabled = false; occupe = false;
+          } else if (data.type === "reponse") {
+            $("reponse").textContent = `${data.oui ? "Yes" : "No"} (${data.sur} % sure)`;
+            $("demander").disabled = false; occupe = false;
+          }
+        };
+      };
+
+      $("bouton").onclick = () => $("fichier").click();
+      $("fichier").onchange = async () => {
+        const f = $("fichier").files[0];
+        if (!f || occupe) return;
+        occupe = true;
+        const img = await createImageBitmap(f, { imageOrientation: "from-image" });
+        const brut = pixels(img);
+        const t = $("toile").getContext("2d");
+        t.imageSmoothingQuality = "high";
+        t.drawImage(brut.c, 0, 0);
+        const jpeg = pixels(await createImageBitmap(await brut.c.convertToBlob({ type: "image/jpeg", quality: 0.92 })));
+        document.querySelectorAll(".point").forEach((p) => p.remove());
+        $("zone").classList.remove("cache");
+        $("texte").textContent = "…"; $("objets").textContent = "…"; $("reponse").textContent = "";
+        $("demander").disabled = true;
+        $("etat").textContent = "Iridel is looking at your photo…";
+        w.postMessage({ type: "photo", pixels: brut.rgb, jpeg: jpeg.rgb });
+        $("fichier").value = "";
+      };
+
+      $("question").onsubmit = (e) => {
+        e.preventDefault();
+        const o = $("objet").value.trim();
+        if (!o || occupe) return;
+        occupe = true;
+        $("demander").disabled = true;
+        $("reponse").textContent = "Thinking…";
+        w.postMessage({ type: "question", objet: o });
+      };
+    </script>
+  </body>
+</html>
